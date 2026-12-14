@@ -3,6 +3,7 @@ import shutil
 from config import MAX_PAGES, START_URL, POLL_INTERVAL
 from crawler import crawl
 from scraper import scrape_pages
+from browser_scraper import scrape_browser
 from storage import save_json, load_urls
 from livescore import discover, scrape_matches, watch
 
@@ -55,7 +56,7 @@ TITLE = r'''
 def show_banner():
     options = [('1', 'Crawl a website'), ('2', 'Scrape a website'),
                ('3', 'LiveScore scraper'), ('4', 'Help & commands'),
-               ('0', 'Exit')]
+               ('5', 'Scrape rendered page (Playwright)'), ('0', 'Exit')]
     left = [(line, CYAN) for line in TITLE.strip('\n').splitlines()]
     left += [('', RESET), ('  // CRAWL / DISCOVER / EXTRACT //', PURPLE),
              ('=' * 44, PURPLE)]
@@ -118,6 +119,18 @@ def scrape_menu():
         if not again():
             return
 
+def browser_menu():
+    while True:
+        url = input('URL (blank = back): ').strip()
+        if not url:
+            return
+        selector = input('CSS selector (blank = entire page): ').strip() or None
+        html = input('Save HTML instead of text? [y/N]: ').strip().lower() == 'y'
+        save_json('data/browser_scraped.json', scrape_browser(url, selector, html))
+        if not again():
+            return
+
+
 def livescore_menu():
     while True:
         choice = input(CYAN + '\n[1] Discover football pages  [2] Scrape matches  [3] Watch  [0] Back: ' + RESET).strip()
@@ -145,6 +158,7 @@ def run_menu(parser):
             if choice == '1': crawl_menu()
             elif choice == '2': scrape_menu()
             elif choice == '3': livescore_menu()
+            elif choice == '5': browser_menu()
             elif choice == '4':
                 parser.print_help()
                 print('Selectors: #id, .class, h1, div.article, [data-id]')
